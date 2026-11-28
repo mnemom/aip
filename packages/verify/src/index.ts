@@ -37,6 +37,9 @@ export {
   CONDUCT_RECORD_TYPES,
   LISTS_TYP,
   LISTS_MISMATCHES,
+  SESSION_RECEIPT_TYP,
+  SESSION_RECEIPT_CLAIMS,
+  SESSION_RECEIPT_TRIGGERS,
 } from "./statements.js";
 
 // AAP-ConductRecord/v2 summaries: the fold, decision refs, grouping and the
@@ -162,6 +165,7 @@ export type {
   OutcomeStatement,
   ShareCardStatement,
   TransparencyRootStatement,
+  SessionConductReceiptStatement,
   StatementVerifyOptions,
   ShareCardLine as RecordShareCardLine,
   CardLineClass,

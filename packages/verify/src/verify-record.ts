@@ -47,6 +47,9 @@ import {
   FLAGS,
   LISTS_MISMATCHES,
   REASONS,
+  SESSION_RECEIPT_CLAIMS,
+  SESSION_RECEIPT_TRIGGERS,
+  SESSION_RECEIPT_TYP,
   STATEMENT_TYPES,
   type CheckpointCitation,
   type ListsCheck,
@@ -134,6 +137,23 @@ function shareCardReasons(lines: unknown): Reason[] {
     }
   }
   return [...new Set(reasons)];
+}
+
+/** The signing fields every statement carries, which a receipt carries beside its claims. */
+const SESSION_RECEIPT_SIGNING_KEYS = ["typ", "signing_key_id", "signature", "alg"];
+const SESSION_RECEIPT_KEYS = new Set<string>([...SESSION_RECEIPT_SIGNING_KEYS, ...SESSION_RECEIPT_CLAIMS]);
+
+/**
+ * A `SessionConductReceipt/v1` carries exactly its claims besides the signing
+ * fields (Epic 12 addendum 1, Q1): every claim present, no other key (a
+ * `savings` field is never one), and `trigger` one of `exit` or `park`.
+ */
+function sessionReceiptReasons(statement: Record<string, unknown>): Reason[] {
+  const own = Object.keys(statement);
+  const extra = own.some((k) => !SESSION_RECEIPT_KEYS.has(k));
+  const missing = SESSION_RECEIPT_CLAIMS.some((k) => !Object.prototype.hasOwnProperty.call(statement, k));
+  const trigger = (SESSION_RECEIPT_TRIGGERS as readonly unknown[]).includes(statement.trigger);
+  return extra || missing || !trigger ? [REASONS.receipt_claims_invalid] : [];
 }
 
 /**
@@ -264,6 +284,7 @@ export async function verifyStatement(
     for (const r of conductSummaryReasons(statement)) if (!reasons.includes(r)) reasons.push(r);
   }
   if (typ === "AAP-ShareCard/v1") reasons.push(...shareCardReasons(statement.lines));
+  if (typ === SESSION_RECEIPT_TYP) reasons.push(...sessionReceiptReasons(statement));
 
   let flags: StatementFlag[] = [];
   if (typ === CONDUCT_RECORD_V1_TYP) flags = checkpointFlags(statement.checkpoints);

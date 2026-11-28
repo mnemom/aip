@@ -115,7 +115,7 @@ The result holds:
 
 ### Statement types
 
-Six signed statement types are accepted, listed in `STATEMENT_TYPES`:
+Seven signed statement types are accepted, listed in `STATEMENT_TYPES`:
 
 | `typ` | What it records |
 |---|---|
@@ -125,6 +125,7 @@ Six signed statement types are accepted, listed in `STATEMENT_TYPES`:
 | `AAP-Outcome/v1` | What happened to a merged pull request after a fixed window |
 | `AAP-ShareCard/v1` | The lines a share card may show, each tied to a signed source |
 | `AAP-TransparencyRoot/v1` | A signed transparency log root: `tree_size`, `root_hash` and `published_at` |
+| `SessionConductReceipt/v1` | One session's two measured totals: exactly `org_id`, `lineage_key`, `record_id`, `model_cost_mmu`, `mu_mmu`, `trigger` (`exit` or `park`) and `issued_at`, nothing else |
 
 Each statement is signed with Ed25519 over its canonical JSON minus `signature`. The key is looked up by `signing_key_id` in the JWKS. A statement that names an `alg` other than `EdDSA` fails before any key lookup, and a key is used only when it is an Ed25519 OKP key declared `EdDSA`.
 
@@ -206,8 +207,8 @@ The bundle alone proves Mnemom signed the counts, groups and digests, that the c
 | Code | Meaning |
 |---|---|
 | `not_an_object` | The statement is not a JSON object |
-| `unknown_typ` | `typ` is not one of the six statement types |
-| `unsupported_expected_typ` | `expectedTyp` is not one of the six statement types |
+| `unknown_typ` | `typ` is not one of the seven statement types |
+| `unsupported_expected_typ` | `expectedTyp` is not one of the seven statement types |
 | `typ_mismatch` | The statement is not of the `expectedTyp` type |
 | `unsupported_alg` | The statement names an `alg` other than `EdDSA` |
 | `signing_key_id_missing` | The statement names no key |
@@ -230,6 +231,7 @@ The bundle alone proves Mnemom signed the counts, groups and digests, that the c
 | `expected_head_malformed` | `expected_head_sha` is not a valid commit id |
 | `summary_inconsistent` | An `AAP-ConductRecord/v2` summary does not hold together |
 | `summary_list_mismatch` | A lists file does not fold to the digests of the v2 statement it names (bundle-level, only with `lists`) |
+| `receipt_claims_invalid` | A `SessionConductReceipt/v1` is missing a claim, carries another key (a `savings` field, say), or has a `trigger` other than `exit` or `park` |
 
 `FLAGS` lists the flags: `card hash not recorded`, `card not bound`, `linked statement not in bundle`, `lineage truncated`, `summarized`, `checkpoints removed since previous build`, `checkpoints changed since previous build` and `extension not checked`. On a v2 statement a flag carries `count`, how many items it covers (for example 13 citations not in the bundle in full); the CLI adds the counts up.
 

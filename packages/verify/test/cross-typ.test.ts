@@ -29,6 +29,18 @@ const signed: Record<StatementTyp, Record<string, unknown>> = {
     published_at: "2026-10-23T18:00:00.000Z",
     signing_key_id: TEST_KID,
   }),
+  // Invented claims, signed here with the same test key (Epic 12 addendum 1, Q1).
+  "SessionConductReceipt/v1": await signStatement({
+    typ: "SessionConductReceipt/v1",
+    org_id: "org_invented_0001",
+    lineage_key: "conv_invented_lineage_0001",
+    record_id: "00000000-0000-4000-8000-000000000001",
+    model_cost_mmu: 41200,
+    mu_mmu: 1648,
+    trigger: "exit",
+    issued_at: "2026-11-28T09:00:00.000Z",
+    signing_key_id: TEST_KID,
+  }),
 };
 
 const swaps = STATEMENT_TYPES.flatMap((from) =>
@@ -36,7 +48,7 @@ const swaps = STATEMENT_TYPES.flatMap((from) =>
 );
 
 describe("cross-typ relabel: a signed statement never verifies under another record typ", () => {
-  it("covers all 30 ordered typ pairs", () => expect(swaps).toHaveLength(30));
+  it("covers all 42 ordered typ pairs", () => expect(swaps).toHaveLength(42));
 
   it.each(STATEMENT_TYPES.map((t) => [t] as const))("control: the untouched %s verifies", async (typ) => {
     const res = await verifyStatement(signed[typ], jwks);

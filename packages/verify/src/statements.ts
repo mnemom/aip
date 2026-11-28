@@ -1,6 +1,7 @@
 /**
- * Record statements: the six signed statement types the Mnemom record is
- * built from, their bundle, and the JWKS they verify against.
+ * Record statements: the signed statement types the Mnemom record is built
+ * from (and the session receipt), their bundle, and the JWKS they verify
+ * against.
  *
  * Shape (design "The record", decisions T2, T3, T12):
  *
@@ -61,6 +62,7 @@ export const STATEMENT_TYPES = [
   "AAP-Outcome/v1",
   "AAP-ShareCard/v1",
   "AAP-TransparencyRoot/v1",
+  "SessionConductReceipt/v1",
 ] as const;
 
 export type StatementTyp = (typeof STATEMENT_TYPES)[number];
@@ -308,13 +310,54 @@ export interface TransparencyRootStatement extends SignedStatementBase {
   published_at: string;
 }
 
+/** The session receipt's typ (Epic 12 addendum 1, M6). */
+export const SESSION_RECEIPT_TYP = "SessionConductReceipt/v1" as const;
+
+/** The session receipt's `trigger`: the session exited, or a durable session parked. */
+export const SESSION_RECEIPT_TRIGGERS = ["exit", "park"] as const;
+
+/**
+ * The session receipt's claims, exactly these seven (Epic 12 addendum 1, Q1). A
+ * receipt carries them plus the signing fields (`typ`, `signing_key_id`,
+ * `signature`, optional `alg`) and nothing else: a missing claim or any other
+ * key, a `savings` field included, fails with `receipt_claims_invalid`.
+ */
+export const SESSION_RECEIPT_CLAIMS = [
+  "org_id",
+  "lineage_key",
+  "record_id",
+  "model_cost_mmu",
+  "mu_mmu",
+  "trigger",
+  "issued_at",
+] as const;
+
+/**
+ * `SessionConductReceipt/v1`: one session's two measured totals, signed by
+ * mnemom-api (`POST /v1/records/receipt`) with the record key set's key, so it
+ * verifies against `GET /v1/records/jwks.json`. The amounts are the lineage's
+ * `record_accumulator` totals, computed on the server. Typed only beyond the
+ * claim set and `trigger`: the verifier checks the signature, not the figures.
+ */
+export interface SessionConductReceiptStatement extends SignedStatementBase {
+  typ: "SessionConductReceipt/v1";
+  org_id: string;
+  lineage_key: string;
+  record_id: string;
+  model_cost_mmu: unknown;
+  mu_mmu: unknown;
+  trigger: (typeof SESSION_RECEIPT_TRIGGERS)[number];
+  issued_at: string;
+}
+
 export type SignedStatement =
   | ConductRecordStatement
   | ConductRecordV2Statement
   | PRRecordStatement
   | OutcomeStatement
   | ShareCardStatement
-  | TransparencyRootStatement;
+  | TransparencyRootStatement
+  | SessionConductReceiptStatement;
 
 /** A customer-held bundle: statements in build order. */
 export interface RecordBundle {
@@ -383,6 +426,13 @@ export const REASONS = {
    * late row also change a list.
    */
   summary_list_mismatch: "summary_list_mismatch",
+  /**
+   * A `SessionConductReceipt/v1` does not carry exactly its claims
+   * (`SESSION_RECEIPT_CLAIMS`) besides the signing fields: one is missing, it
+   * carries another key (a `savings` field, say), or `trigger` is neither
+   * `exit` nor `park`. Checked after the signature.
+   */
+  receipt_claims_invalid: "receipt_claims_invalid",
 } as const;
 
 export type Reason = (typeof REASONS)[keyof typeof REASONS];
