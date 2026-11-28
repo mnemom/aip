@@ -143,17 +143,45 @@ function shareCardReasons(lines: unknown): Reason[] {
 const SESSION_RECEIPT_SIGNING_KEYS = ["typ", "signing_key_id", "signature", "alg"];
 const SESSION_RECEIPT_KEYS = new Set<string>([...SESSION_RECEIPT_SIGNING_KEYS, ...SESSION_RECEIPT_CLAIMS]);
 
+/** A non-negative integer as a decimal string, no sign and no leading zero (R3). */
+const RECEIPT_MMU_RE = /^(0|[1-9][0-9]*)$/;
+/** RFC 3339 in UTC: `Z`, never an offset; fractional seconds optional (R3). */
+const RECEIPT_UTC_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z$/;
+
+function isUtcTimestamp(v: unknown): boolean {
+  if (typeof v !== "string") return false;
+  const m = RECEIPT_UTC_RE.exec(v);
+  if (!m) return false;
+  const [y, mo, d, h, mi, se] = m.slice(1, 7).map(Number) as [number, number, number, number, number, number];
+  const day = new Date(Date.UTC(y, mo - 1, d));
+  if (day.getUTCFullYear() !== y || day.getUTCMonth() !== mo - 1 || day.getUTCDate() !== d) return false;
+  return h <= 23 && mi <= 59 && se <= 59;
+}
+
+/**
+ * The receipt's values (Epic 12 addendum 1, R3): `model_cost_mmu` a decimal
+ * string of a non-negative integer, `mu_mmu` the same or null while μ is
+ * pending, `issued_at` RFC 3339 UTC. Amounts are strings so no figure past
+ * 2^53 loses precision.
+ */
+function sessionReceiptValuesOk(statement: Record<string, unknown>): boolean {
+  const mmu = (v: unknown) => typeof v === "string" && RECEIPT_MMU_RE.test(v);
+  return mmu(statement.model_cost_mmu) && (statement.mu_mmu === null || mmu(statement.mu_mmu)) && isUtcTimestamp(statement.issued_at);
+}
+
 /**
  * A `SessionConductReceipt/v1` carries exactly its claims besides the signing
  * fields (Epic 12 addendum 1, Q1): every claim present, no other key (a
- * `savings` field is never one), and `trigger` one of `exit` or `park`.
+ * `savings` field is never one), `trigger` one of `exit` or `park`, and the
+ * R3 value types.
  */
 function sessionReceiptReasons(statement: Record<string, unknown>): Reason[] {
   const own = Object.keys(statement);
   const extra = own.some((k) => !SESSION_RECEIPT_KEYS.has(k));
   const missing = SESSION_RECEIPT_CLAIMS.some((k) => !Object.prototype.hasOwnProperty.call(statement, k));
   const trigger = (SESSION_RECEIPT_TRIGGERS as readonly unknown[]).includes(statement.trigger);
-  return extra || missing || !trigger ? [REASONS.receipt_claims_invalid] : [];
+  const values = !missing && sessionReceiptValuesOk(statement);
+  return extra || missing || !trigger || !values ? [REASONS.receipt_claims_invalid] : [];
 }
 
 /**

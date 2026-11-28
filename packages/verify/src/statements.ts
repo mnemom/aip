@@ -320,7 +320,10 @@ export const SESSION_RECEIPT_TRIGGERS = ["exit", "park"] as const;
  * The session receipt's claims, exactly these seven (Epic 12 addendum 1, Q1). A
  * receipt carries them plus the signing fields (`typ`, `signing_key_id`,
  * `signature`, optional `alg`) and nothing else: a missing claim or any other
- * key, a `savings` field included, fails with `receipt_claims_invalid`.
+ * key, a `savings` field included, fails with `receipt_claims_invalid`, as
+ * does a value of the wrong type (R3): `model_cost_mmu` must be a decimal
+ * string of a non-negative integer, `mu_mmu` the same or null while pending,
+ * and `issued_at` RFC 3339 UTC.
  */
 export const SESSION_RECEIPT_CLAIMS = [
   "org_id",
@@ -336,17 +339,20 @@ export const SESSION_RECEIPT_CLAIMS = [
  * `SessionConductReceipt/v1`: one session's two measured totals, signed by
  * mnemom-api (`POST /v1/records/receipt`) with the record key set's key, so it
  * verifies against `GET /v1/records/jwks.json`. The amounts are the lineage's
- * `record_accumulator` totals, computed on the server. Typed only beyond the
- * claim set and `trigger`: the verifier checks the signature, not the figures.
+ * `record_accumulator` totals, computed on the server, as decimal strings so
+ * no figure loses precision. The verifier checks their form, not the figures.
  */
 export interface SessionConductReceiptStatement extends SignedStatementBase {
   typ: "SessionConductReceipt/v1";
   org_id: string;
   lineage_key: string;
   record_id: string;
-  model_cost_mmu: unknown;
-  mu_mmu: unknown;
+  /** A non-negative integer as a decimal string, e.g. `"41200"`. */
+  model_cost_mmu: string;
+  /** A non-negative integer as a decimal string, or null while μ is pending. */
+  mu_mmu: string | null;
   trigger: (typeof SESSION_RECEIPT_TRIGGERS)[number];
+  /** RFC 3339 UTC, ending in `Z`. */
   issued_at: string;
 }
 
@@ -429,8 +435,10 @@ export const REASONS = {
   /**
    * A `SessionConductReceipt/v1` does not carry exactly its claims
    * (`SESSION_RECEIPT_CLAIMS`) besides the signing fields: one is missing, it
-   * carries another key (a `savings` field, say), or `trigger` is neither
-   * `exit` nor `park`. Checked after the signature.
+   * carries another key (a `savings` field, say), `trigger` is neither
+   * `exit` nor `park`, or a value has the wrong type (an amount that is not a
+   * non-negative integer decimal string, `issued_at` not RFC 3339 UTC).
+   * Checked after the signature.
    */
   receipt_claims_invalid: "receipt_claims_invalid",
 } as const;

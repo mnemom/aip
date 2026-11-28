@@ -73,8 +73,8 @@ function bodyFor(typ: StatementTyp): Record<string, unknown> {
       org_id: "org_invented_0001",
       lineage_key: "conv_invented_lineage_0001",
       record_id: "00000000-0000-4000-8000-000000000001",
-      model_cost_mmu: 41200,
-      mu_mmu: 1648,
+      model_cost_mmu: "41200",
+      mu_mmu: "1648",
       trigger: "park",
       issued_at: "2026-11-28T09:00:00.000Z",
     };
