@@ -65,6 +65,20 @@ function bodyFor(typ: StatementTyp): Record<string, unknown> {
   if (typ === ROOT) return rootBody();
   if (typ === "AAP-ShareCard/v1") return shareCardBody();
   if (typ === "AAP-Outcome/v1") return { ...conductBody(), typ, previous_digest: undefined };
+  // A session receipt carries exactly its seven claims (invented values).
+  if (typ === "SessionConductReceipt/v1") {
+    return {
+      typ,
+      signing_key_id: TEST_KID,
+      org_id: "org_invented_0001",
+      lineage_key: "conv_invented_lineage_0001",
+      record_id: "00000000-0000-4000-8000-000000000001",
+      model_cost_mmu: "41200",
+      mu_mmu: "1648",
+      trigger: "park",
+      issued_at: "2026-11-28T09:00:00.000Z",
+    };
+  }
   // A v2 conduct record must hold its summary together, so it is the golden one.
   if (typ === "AAP-ConductRecord/v2") {
     const { signature: _drop, ...v2 } = JSON.parse(
