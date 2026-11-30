@@ -34,6 +34,7 @@ import {
   CONDUCT_RECORD_V1_TYP,
   CONDUCT_RECORD_V2_TYP,
   ConductListsCheck,
+  ID_RE,
   conductSummaryFlags,
   conductSummaryReasons,
   extensionFlags,
@@ -145,6 +146,7 @@ const SESSION_RECEIPT_KEYS = new Set<string>([...SESSION_RECEIPT_SIGNING_KEYS, .
 
 /** A non-negative integer as a decimal string, no sign and no leading zero (R3). */
 const RECEIPT_MMU_RE = /^(0|[1-9][0-9]*)$/;
+const RECEIPT_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** RFC 3339 in UTC: `Z`, never an offset; fractional seconds optional (R3). */
 const RECEIPT_UTC_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z$/;
 
@@ -159,6 +161,17 @@ function isUtcTimestamp(v: unknown): boolean {
 }
 
 /**
+ * The receipt's three IDs (Keith's review of #307): `org_id` and `lineage_key`
+ * are strings matching the record builder's `ID_RE`, `record_id` a lowercase
+ * UUID (a Postgres uuid column prints lowercase). Anything else, an object
+ * included, would carry content the exact-key rule never sees.
+ */
+function receiptIdsOk(statement: Record<string, unknown>): boolean {
+  const id = (v: unknown) => typeof v === "string" && ID_RE.test(v);
+  return id(statement.org_id) && id(statement.lineage_key) && typeof statement.record_id === "string" && RECEIPT_UUID_RE.test(statement.record_id);
+}
+
+/**
  * The receipt's values (Epic 12 addendum 1, R3): `model_cost_mmu` a decimal
  * string of a non-negative integer, `mu_mmu` the same or null while μ is
  * pending, `issued_at` RFC 3339 UTC. Amounts are strings so no figure past
@@ -166,7 +179,7 @@ function isUtcTimestamp(v: unknown): boolean {
  */
 function sessionReceiptValuesOk(statement: Record<string, unknown>): boolean {
   const mmu = (v: unknown) => typeof v === "string" && RECEIPT_MMU_RE.test(v);
-  return mmu(statement.model_cost_mmu) && (statement.mu_mmu === null || mmu(statement.mu_mmu)) && isUtcTimestamp(statement.issued_at);
+  return receiptIdsOk(statement) && mmu(statement.model_cost_mmu) && (statement.mu_mmu === null || mmu(statement.mu_mmu)) && isUtcTimestamp(statement.issued_at);
 }
 
 /**

@@ -78,7 +78,7 @@ const HEX64_RE = /^[0-9a-f]{64}$/;
 /** `built_at` and `lists_as_of`: UTC with milliseconds, so string order is time order. */
 const ISO_MS_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 /** mnemom-api `builder.ts` `ID_RE`. */
-const ID_RE = /^[A-Za-z0-9_.:/+=@-]{1,256}$/;
+export const ID_RE = /^[A-Za-z0-9_.:/+=@-]{1,256}$/;
 /** mnemom-api `builder.ts` `TOOL_NAME_RE`. */
 export const TOOL_NAME_RE = /^[A-Za-z0-9_.:-]{1,128}$/;
 const COMMITMENT_RE = /^[A-Za-z0-9_=-]{1,512}$/;
