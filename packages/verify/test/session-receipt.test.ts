@@ -252,6 +252,25 @@ describe("The claims' value types (R3)", () => {
     await refused({ model_cost_mmu: null });
   });
 
+  const BAD_IDS: unknown[] = [{ savings: "9000" }, ["x"], 42, true, null, "", "free text with spaces", "a".repeat(257)];
+
+  it.each(["org_id", "lineage_key"])("%s that is an object, number, empty or free text is refused", async (key) => {
+    for (const v of BAD_IDS) await refused({ [key]: v });
+  });
+
+  it("record_id that is an object, number, empty, free text or not a UUID is refused", async () => {
+    for (const v of [...BAD_IDS, "not-a-uuid", "00000000-0000-4000-8000-00000000000"]) await refused({ record_id: v });
+  });
+
+  it("an uppercase record_id UUID is refused", async () => {
+    await refused({ record_id: "ABCDEF00-0000-4000-8000-000000000001" });
+  });
+
+  it("an ID in the producer's real forms still verifies", async () => {
+    const res = await verifyStatement(await receipt({ org_id: "Org-1_x", lineage_key: "conv:abc/1.2+3=4@x" }), jwks, expectReceipt);
+    expect(res.valid).toBe(true);
+  });
+
   it("an issued_at that is not an RFC 3339 date-time is refused", async () => {
     for (const v of ["2026-11-28", "2026-11-28 09:00:00Z", "2026-02-30T09:00:00Z", "2026-11-28T24:00:00Z", 1795856400]) {
       await refused({ issued_at: v });

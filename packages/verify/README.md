@@ -231,7 +231,7 @@ The bundle alone proves Mnemom signed the counts, groups and digests, that the c
 | `expected_head_malformed` | `expected_head_sha` is not a valid commit id |
 | `summary_inconsistent` | An `AAP-ConductRecord/v2` summary does not hold together |
 | `summary_list_mismatch` | A lists file does not fold to the digests of the v2 statement it names (bundle-level, only with `lists`) |
-| `receipt_claims_invalid` | A `SessionConductReceipt/v1` is missing a claim, carries another key (a `savings` field, say), has a `trigger` other than `exit` or `park`, or has a value of the wrong type (a negative, fractional or numeric amount; an `issued_at` that is not RFC 3339 UTC) |
+| `receipt_claims_invalid` | A `SessionConductReceipt/v1` is missing a claim, carries another key (a `savings` field, say), has a `trigger` other than `exit` or `park`, or has a value of the wrong form (a negative, fractional or numeric amount; an `issued_at` that is not RFC 3339 UTC; an `org_id` or `lineage_key` that is not a plain ID string; a `record_id` that is not a lowercase UUID) |
 
 `FLAGS` lists the flags: `card hash not recorded`, `card not bound`, `linked statement not in bundle`, `lineage truncated`, `summarized`, `checkpoints removed since previous build`, `checkpoints changed since previous build` and `extension not checked`. On a v2 statement a flag carries `count`, how many items it covers (for example 13 citations not in the bundle in full); the CLI adds the counts up.
 
