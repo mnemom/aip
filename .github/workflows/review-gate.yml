@@ -354,7 +354,7 @@ jobs:
           # `failure` rather than a soft `pending` that the self-heal sweep would loop on
           # forever.
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.REVIEW_GATE_ANTHROPIC_API_KEY }}
           # MNE-5908 workload-identity federation (GitHub OIDC -> Anthropic), dual-accept.
           # ADW_WIF_RULES is a JSON map of OIDC subject -> federation rule id, e.g.
           #   {"repo:mnemom/aip:pull_request": "fdrl_...",
