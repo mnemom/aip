@@ -113,6 +113,8 @@ jobs:
       contents: read
       pull-requests: write # post the consolidated review-gate PR comment
       statuses: write
+      issues: read # read the PR's issue (title, label history) for the PR-marking read; without this scope
+      # GET /issues/<n> and /timeline 403 and the gate fails closed into NEVER-AUTO. Same as mnemom-api#8561.
       id-token: write # MNE-5908: mint the GitHub OIDC token mnemom_adw.wif exchanges for an
       # Anthropic credential (workload-identity federation). The OIDC request pair never
       # reaches the reviewers: wif captures it and removes it from their environment.
